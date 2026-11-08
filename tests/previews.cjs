@@ -27,7 +27,8 @@ const server=http.createServer(async(req,res)=>{
  if(route==='/heathcliff/doc.toc')return send('text/plain',fs.readFileSync(root+'/desk/doc.toc'));
  if(route.startsWith('/docs/d/heathcliff/')){
   const slug=route.slice('/docs/d/heathcliff/'.length);
-  if(!/^[a-z-]+$/.test(slug))return send('text/plain','not found',404);
+  // a grouped topic's path carries its group slug: keyboard/ace-keys
+  if(!/^[a-z-]+(\/[a-z-]+)?$/.test(slug))return send('text/plain','not found',404);
   const file=path.join(root,'desk/doc',slug+'.md');
   if(!fs.existsSync(file))return send('text/plain','not found',404);
   const text=fs.readFileSync(file,'utf8').replaceAll('&','&amp;').replaceAll('<','&lt;');
@@ -535,13 +536,20 @@ const body=document.querySelector('#result-view');body.replaceChildren();await w
  // the three after Keyboard Shortcuts are urui's, synced into every
  // app's doc tree: the Ace reference, the dialog contract and the
  // key policy
- const topics=[['keyboard-shortcuts','Keyboard Shortcuts'],
-  ['ace-keys','Ace Editor Keys'],['modal-keys','Dialog Keys'],
-  ['key-policy','Key Policy'],['users-guide','Users Guide'],
+ // Keyboard Shortcuts is a group; its four children are nested under
+ // it, so their doc paths carry the group slug.
+ const topics=[['keyboard/heathcliff-keys','Heathcliff Keys'],
+  ['keyboard/ace-keys','Ace Editor Keys'],
+  ['keyboard/modal-keys','Dialog Keys'],
+  ['keyboard/key-policy','Key Policy'],['users-guide','Users Guide'],
   ['reference','Reference'],['about','About Heathcliff and Ace editor']];
  assert.deepEqual(await page.locator('#docs-help-nav a').allTextContents(),topics.map(([,title])=>title));
+ // Expanding the group once: a <details> starts closed, so its four
+ // children are in the DOM but not clickable until the summary is.
+ const group=page.locator('.docs-help-summary').filter({hasText:'Keyboard Shortcuts'});
  for(const [slug,title] of topics){
   if(!(await page.locator('#docs-help-content').isVisible()))await page.locator('#help').click();
+  if(slug.startsWith('keyboard/')&&!(await page.locator('.docs-help-group[open]').count()))await group.click();
   const link=page.locator('#docs-help-nav a').filter({hasText:title});
   assert.equal(await link.getAttribute('href'),'/docs/d/heathcliff/'+slug);
   await link.click();
