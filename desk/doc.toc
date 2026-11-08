@@ -1,7 +1,8 @@
-/keyboard-shortcuts/md     Keyboard Shortcuts
-/ace-keys/md               Ace Editor Keys
-/modal-keys/md             Dialog Keys
-/key-policy/md             Key Policy
+/keyboard                  Keyboard Shortcuts
+  /heathcliff-keys/md      Heathcliff Keys
+  /ace-keys/md             Ace Editor Keys
+  /modal-keys/md           Dialog Keys
+  /key-policy/md           Key Policy
 /users-guide/md            Users Guide
 /reference/md              Reference
 /about/md                  About Heathcliff and Ace editor
