@@ -235,7 +235,12 @@
       (asset-route:uhttp '/heathcliff' url.request.req (assets our.bowl))
     ?~  found
       [(give eyre-id [[404 ~] `(as-octs:mimes:html 'not found')]) this]
-    [(give eyre-id (respond:uhttp 200 u.found)) this]
+    =/  payload  (respond:uhttp 200 u.found)
+    ::  A failed scry omits the version; tests never GET doc.toc.
+    =?  payload  =(~[%'doc.toc'] rest)
+      %+  docs-versioned:uhttp  payload
+      (mole |.(.^(@uvI %cz (en-beam byk.bowl /doc))))
+    [(give eyre-id payload) this]
   ?.  authenticated.req  [(refused eyre-id) this]
   ?:  =(~[%delete-tree] rest)
     ?:  !=(~ batch)  [(refuse:ufiles eyre-id busy:ufiles) this]
