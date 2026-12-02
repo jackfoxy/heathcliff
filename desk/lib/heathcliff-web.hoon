@@ -57,6 +57,8 @@
               actions=~[%save %save-as %copy]
               refs=&
               share=~
+              kinds=~
+              modes=~
           ==
       ==
       ~
