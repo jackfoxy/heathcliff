@@ -34,7 +34,7 @@ module.exports = async function checkMarkdownPerformance(browser, origin) {
     }).id;
   }, text);
   const rendered = async text => page.waitForFunction(text =>
-    document.querySelector('#result-view .markdown-view')?.textContent === text,
+    document.querySelector('#live-preview .markdown-view')?.textContent === text,
   text);
   try {
     await page.goto(origin + '/heathcliff');

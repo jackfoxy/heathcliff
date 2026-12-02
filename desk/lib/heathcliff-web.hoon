@@ -2,8 +2,9 @@
 ::
 ::    urui owns the frame, panes, tabs, editor, file lifecycle, menus and
 ::    dialogs.  Heathcliff draws the Apps and Data trees into the views
-::    urui seeds, renders the result pane and attribute reference tabs, and runs
-::    upload dialogs on urui's modal controller.
+::    urui seeds, registers the result pane's renderers as urui previewers
+::    (urui previews the active file live), draws attribute reference tabs,
+::    and runs upload dialogs on urui's modal controller.
 ::
 /-  urui
 /+  shell=urui-shell, ucss=urui-css, uace=urui-ace
@@ -46,6 +47,8 @@
 ++  files
   ::  One store for every file on every desk: the path is
   ::  [desk case ...clay-path], admitted by one root that takes any mark.
+  ::  Live: urui previews the active tab in the result pane through the
+  ::  renderers heathcliff registers.
   ^-  files:urui
   :*  url='/heathcliff/files'
       :~  :*  name=%clay
@@ -59,7 +62,7 @@
               share=~
               kinds=~
               modes=~
-              live=|
+              live=&
           ==
       ==
       ~
@@ -572,6 +575,8 @@
   :root[data-effective-theme='dark']
     #urui-toast[data-kind='download'] #urui-toast-message { color: #4ade80; }
   .hc-error { color: var(--danger, #b42318); }
+  /* urui's live preview holds the result as #result-body held it */
+  #live-preview { padding: 0; }
   .hc-result { display: grid; gap: 0.5rem; padding: 0.5rem; min-width: 0; }
   .hc-result-head {
     display: flex;
@@ -1457,14 +1462,29 @@
     const fonts = new Set(['otf', 'ttf', 'woff2']);
     const framed = new Set(['hymn', 'urb', 'snip']);
 
+    //  #result-view draws only what no previewer covers: no tab, a draft,
+    //  a mark with no renderer.  urui previews the rest live (see
+    //  `previewers` below), so it leaves this view empty.
     function renderResult() {
       clearTimeout(renderTimer);
-      const token = ++renderToken;
-      const live = () => token === renderToken;
-      cleanResult();
       const host = el('result-view');
       if (!host) return;
       const tab = runtime.documents.active(store);
+      const mark = tab?.path ? markOf(tab.path) : null;
+      if (tab && runtime.documents.previews.get(mark)) {
+        host.classList.remove('hc-video-result');
+        host.replaceChildren();
+        return;
+      }
+      drawResult(host, tab, renderers.fallback);
+    }
+
+    //  The path and badges, then the body `render` fills.  A newer draw
+    //  ends an older one's async work.
+    function drawResult(host, tab, render) {
+      const token = ++renderToken;
+      const live = () => token === renderToken;
+      cleanResult();
       host.classList.toggle('hc-video-result',
         Boolean(tab?.path && video.has(markOf(tab.path))));
       el('hc-download-button').disabled = !tab?.path;
@@ -1503,11 +1523,18 @@
         noted(body, 'Showing the committed file.');
       }
       try {
-        const done = (renderers[mark] || renderers.fallback)(tab, body, live);
+        const done = render(tab, body, live);
         done?.catch?.((cause) => live() && failed(body, cause));
       } catch (cause) {
         failed(body, cause);
       }
+    }
+
+    //  Shows the result again after what urui does not see change: a
+    //  tombstone.  urui redraws after a save itself.
+    function refreshResult() {
+      renderResult();
+      runtime.documents.previews.refresh(store);
     }
 
     function failed(body, cause) {
@@ -1889,6 +1916,45 @@
       renderers[mark] = (tab, body) => {
         framedRaw(body, tab.path, `Rendered %${mark}`);
       };
+    }
+
+    // ---- previewers --------------------------------------------------------
+    // Each renderer is a urui previewer.  The store is `live`, so urui
+    // shows the active tab's in the result pane over #result-view and
+    // redraws it as the tab is typed.  An instance draws the path and
+    // badges above its body, as #result-view does.  urui's own reference
+    // rendering (`render`) is kept for the marks it already drew.
+    function previewer(render, previous) {
+      const factory = ({host}) => {
+        const view = make('div', {class: 'hc-result'});
+        host.append(view);
+        return {
+          show(tab) {
+            view.hidden = false;
+            drawResult(view, tab, render);
+          },
+          update(tab) { drawResult(view, tab, render); },
+          hide() {
+            if (view.hidden) return;
+            renderToken += 1;
+            cleanResult();
+            view.hidden = true;
+            view.replaceChildren();
+          },
+          dispose() { view.remove(); }
+        };
+      };
+      factory.toggle = false;
+      if (previous?.render) factory.render = previous.render;
+      return factory;
+    }
+    //  Called once the runtime exists, before it starts and restores.
+    function registerPreviewers() {
+      const previews = runtime.documents.previews;
+      for (const [mark, render] of Object.entries(renderers)) {
+        if (mark === 'fallback') continue;
+        previews.register(mark, previewer(render, previews.get(mark)));
+      }
     }
 
     // ---- file attributes -------------------------------------------------
@@ -2873,7 +2939,7 @@
         if (attempted) {
           tombstones.clear();
           loadRoots();
-          renderResult();
+          refreshResult();
         }
       }
     }
@@ -3152,6 +3218,7 @@
       if (path) download(path);
     });
     el('hc-upload-button').addEventListener('click', () => startUploadPicker());
+    registerPreviewers();
     runtime.start((saved) => {
       trees = validTrees(saved?.heathcliffTrees);
       appsUploadRoot = saved?.['preferences.appsUploadRoot'] === 'root'

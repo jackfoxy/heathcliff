@@ -268,7 +268,7 @@ await window.hcTest.openAttributes(['base','now','sample','wav'],'file');window.
   await tab.dblclick();
   await page.waitForFunction(path=>JSON.stringify(window.hcTest.runtime.documents.active('clay')?.path)===JSON.stringify(path),path);
   assert.deepEqual(loads.at(-1),path);
-  assert.equal(await page.locator('#result-view img').count(),1);
+  assert.equal(await page.locator('#live-preview img').count(),1);
   assert.equal(await page.evaluate(()=>Boolean(window.hcTest.runtime.documents.active('clay').readonly)),revision!=='now');
   assert.equal(await page.locator('#clay-save-as').isDisabled(),
     await page.locator('#clay-save').isDisabled());
@@ -300,8 +300,8 @@ await window.hcTest.openAttributes(['base','now','sample','wav'],'file');window.
  console.log('PASS result fullscreen placement and toggle, copy tooltip');
  await page.evaluate(()=>window.hcTest.openAttributes(['base','now','sample','mov'],'file'));
  await page.locator('.ref-tab[aria-selected="true"]').dblclick();
- await page.waitForFunction(()=>document.querySelector('#result-view video')?.readyState>=1);
- const player=page.locator('#result-view video');
+ await page.waitForFunction(()=>document.querySelector('#live-preview video')?.readyState>=1);
+ const player=page.locator('#live-preview video');
  const paneVideo=await player.boundingBox();
  await player.evaluate(video=>{window.originalVideo=video;video.currentTime=0.1;});
  await page.waitForFunction(()=>!window.originalVideo.seeking);
@@ -380,6 +380,11 @@ await window.hcTest.openAttributes(['base','now','sample','wav'],'file');window.
  assert.equal(saves.at(-1).overwrite,false);
  assert.equal(fileHead.text,'edited historical contents');
  assert.equal(await page.evaluate(()=>window.hcTest.runtime.documents.active('clay').label),'history.txt');
+ // a save is drawn again: the saved file is current, its buffer clean
+ await page.waitForFunction(()=>{
+  const badges=[...document.querySelectorAll('#live-preview .hc-result:not([hidden]) .hc-badge')].map(b=>b.textContent);
+  return badges.includes('current')&&!badges.includes('unsaved buffer');
+ });
  await openHistory();
  assert.equal(await page.evaluate(()=>window.hcTest.runtime.documents.active('clay').text),'historical contents');
  await page.evaluate(()=>window.hcTest.runtime.documents.editor('clay').setSource('another edit'));
@@ -393,6 +398,18 @@ await window.hcTest.openAttributes(['base','now','sample','wav'],'file');window.
  assert.equal(await page.evaluate(()=>window.hcTest.runtime.documents.active('clay').path[1]),'3');
  assert.equal(await page.evaluate(()=>window.hcTest.runtime.documents.active('clay').text),'another edit');
  console.log('PASS editable historical files, save warning/cancel, current destination, and concurrent-write protection');
+ // The result pane is urui's live preview of heathcliff's renderers: it
+ // follows typing and marks unsaved text; a draft, with no mark, is left
+ // to #result-view.
+ const shownResult='#live-preview .hc-result:not([hidden])';
+ await page.evaluate(()=>window.hcTest.runtime.documents.editor('clay').setSource('typed live'));
+ await page.waitForFunction(selector=>document.querySelector(selector+' pre')?.textContent==='typed live',shownResult);
+ assert.equal(await page.locator(shownResult+' .hc-badge',{hasText:'unsaved buffer'}).count(),1);
+ assert.equal(await page.locator('#result-view').isVisible(),false);
+ await page.evaluate(()=>window.hcTest.runtime.documents.create('clay',{focus:true}));
+ await page.waitForFunction(()=>document.getElementById('live-preview').hidden);
+ assert.match(await page.locator('#result-view').innerText(),/Draft: Save asks/);
+ console.log('PASS live result pane follows typing, marks unsaved text, and leaves drafts to #result-view');
 
  await page.evaluate(async()=>{
 
