@@ -22,7 +22,7 @@
       [%flac %view]  [%gif %view]  [%hoon %cord]  [%html %cord]
       [%hymn %view]  [%ico %view]  [%jam %view]  [%jpeg %view]
       [%jpg %view]  [%js %cord]  [%json %json]  [%kelvin %mime]
-      [%map %cord]  [%md %mime]  [%mid %view]  [%mime %view]
+      [%map %cord]  [%md %text]  [%mid %view]  [%mime %view]
       [%mov %view]  [%mp3 %view]  [%mp4 %view]  [%mpeg %view]  [%noun %view]
       [%oga %view]  [%ogg %view]  [%ogv %view]  [%otf %view]
       [%pdf %view]  [%pem %wain]  [%png %view]  [%ship %mime]
@@ -58,13 +58,14 @@
   (zing `(list tang)`[count found])
 ::
 ++  test-text-marks-round-trip
-  ::  Each pure text codec gives back exactly the text it was given.
+  ::  Each pure text codec gives back exactly the text it was given;
+  ::  %mime and %text save through the file's own mark.
   =/  text=@t  'first line\0a\0athird ☃\0a'
   =/  found=(list tang)
     %+  turn  codecs:hc
     |=  [mark=@tas =codec:ufiles]
     ^-  tang
-    ?:  ?=(?(%mime %json) codec)  ~
+    ?:  ?=(?(%mime %json %text) codec)  ~
     =/  made=(each cage tang)  (to-cage:ufiles mark codec text)
     ?:  ?=(%| -.made)  p.made
     (expect-eq !>(`text) !>((from-stored:ufiles codec q.q.p.made)))
