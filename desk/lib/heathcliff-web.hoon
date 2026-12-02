@@ -7,7 +7,7 @@
 ::
 /-  urui
 /+  shell=urui-shell, ucss=urui-css, uace=urui-ace
-/+  ucfg=urui-config, ujs=urui-js, ufiles=urui-files
+/+  ucfg=urui-config, ujs=urui-js, ufiles=urui-files, umd=urui-markdown
 /+  hc=heathcliff-clay
 |%
 ++  base  '/heathcliff'
@@ -59,6 +59,7 @@
               share=~
               kinds=~
               modes=~
+              live=|
           ==
       ==
       ~
@@ -66,7 +67,8 @@
 ::
 ++  file-policy
   ::  Text marks by codec, everything else read-only; paths located by
-  ::  +locate:hc on any desk and case.
+  ::  +locate:hc on any desk and case.  Markdown previews render on the
+  ::  file wire, ten seconds of CPU at most.
   ^-  policy:ufiles
   =/  made=policy:ufiles  (make-policy:ufiles files ~ |)
   %=  made
@@ -76,6 +78,7 @@
     view           `inspect:hc
     edit-snapshots  &
     max-bytes      (add limit:hc 65.536)
+    markdown       `[~s10 render:umd]
   ==
 ::
 ++  slots
@@ -1422,41 +1425,6 @@
     let fontFace;
     let objectUrl;
     let markdownRequest;
-    // Aborting an HTTP request does not cancel work already sent to the ship.
-    // Share in-flight renders and keep a small cache across tab switches.
-    const markdownCache = new Map();
-
-    function renderedMarkdown(text) {
-      if (new TextEncoder().encode(text).length > 65536) {
-        return Promise.reject(new Error('Markdown preview limit is 64 KiB'));
-      }
-      if (markdownCache.has(text)) {
-        const pending = markdownCache.get(text);
-        markdownCache.delete(text);
-        markdownCache.set(text, pending);
-        return pending;
-      }
-      const pending = (async () => {
-        const response = await fetch(`${base}/api`, {
-          method: 'POST', credentials: 'same-origin',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({op: 'markdown', text})
-        });
-        const answer = await response.json();
-        if (!response.ok || !answer.ok) {
-          throw new Error(answer.error?.message || 'Markdown render failed');
-        }
-        return answer.html;
-      })();
-      markdownCache.set(text, pending);
-      if (markdownCache.size > 8) {
-        markdownCache.delete(markdownCache.keys().next().value);
-      }
-      pending.catch(() => {
-        if (markdownCache.get(text) === pending) markdownCache.delete(text);
-      });
-      return pending;
-    }
     const resultFullscreen = el('hc-result-fullscreen');
 
     function cleanResult() {
@@ -1765,7 +1733,9 @@
             text = await stored.text();
             if (!live()) return;
           }
-          const html = await renderedMarkdown(text);
+          // urui renders on the file wire: renders are shared by exact
+          // source and the eight most recent kept; 64 KiB at most
+          const html = await runtime.documents.markdown(text);
           if (!live()) return;
           const view = make('div', {class: 'markdown-view'});
           // The server restricts the Sail tree before serializing it.

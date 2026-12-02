@@ -1,12 +1,13 @@
 # Preview dependencies
 
-- `desk/lib/markdown.hoon`, `desk/sur/markdown.hoon`: vendored from
-  [tinnus-napbus/urbit-markdown](https://github.com/tinnus-napbus/urbit-markdown),
+- `desk/lib/markdown.hoon`, `desk/sur/markdown.hoon`: urui's synced copies
+  of [tinnus-napbus/urbit-markdown](https://github.com/tinnus-napbus/urbit-markdown),
   commit `75f6922e7d` (2026-07-23), with local 80-column formatting and
   comment wrapping; parser and renderer behavior are unchanged.
   Heathcliff keeps its existing `%md` mark;
-  previewing does not rewrite file contents. `heathcliff-markdown` restricts
-  the rendered HTML tags, attributes, and URL schemes.
+  previewing does not rewrite file contents. `urui-markdown` restricts
+  the rendered HTML tags, attributes, and URL schemes, and the file wire's
+  `markdown` op renders under a ten-second CPU limit.
 - `desk/web/mediainfo/`: [mediainfo.js](https://mediainfo.js.org/) 0.3.8,
   npm package `mediainfo.js-0.3.8.tgz`. `index.js` is the ESM minified bundle;
   `module.atom` is the unmodified `MediaInfoModule.wasm`, stored with the

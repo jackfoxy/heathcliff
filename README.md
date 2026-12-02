@@ -156,7 +156,7 @@ The main application libraries are:
 - `heathcliff-api` and `heathcliff-perm`: explorer requests, rules, and crews.
 - `heathcliff-transfer` and `heathcliff-batch-delete`: verified transfers,
   tombstones, and single-commit recursive deletion.
-- `heathcliff-markdown`: Markdown rendering and sanitization.
+- Markdown previews render on urui's file wire, through `urui-markdown`.
 
 The HTTP routes are authenticated by the agent before data requests are
 handled. The browser uses JSON requests for explorer and editing operations,

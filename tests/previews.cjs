@@ -104,7 +104,7 @@ const server=http.createServer(async(req,res)=>{
 });
 (async()=>{
  // Compile the actual Hoon page and script, then expose test-only entry points.
-const bindings=[['urui','desk/sur/urui.hoon'],['dock','desk/sur/docket.hoon'],['uhttp','desk/lib/urui-http.hoon'],['ufiles','desk/lib/urui-files.hoon'],['hc','desk/lib/heathcliff-clay.hoon'],['ucss','desk/lib/urui-css.hoon'],['uace','desk/lib/urui-ace.hoon'],['ucfg','desk/lib/urui-config.hoon'],['ujs','desk/lib/urui-js.hoon'],['shell','desk/lib/urui-shell.hoon'],['web','desk/lib/heathcliff-web.hoon']];
+const bindings=[['urui','desk/sur/urui.hoon'],['dock','desk/sur/docket.hoon'],['uhttp','desk/lib/urui-http.hoon'],['ufiles','desk/lib/urui-files.hoon'],['hc','desk/lib/heathcliff-clay.hoon'],['ucss','desk/lib/urui-css.hoon'],['uace','desk/lib/urui-ace.hoon'],['ucfg','desk/lib/urui-config.hoon'],['ujs','desk/lib/urui-js.hoon'],['shell','desk/lib/urui-shell.hoon'],['m','desk/sur/markdown.hoon'],['md','desk/lib/markdown.hoon'],['umd','desk/lib/urui-markdown.hoon'],['web','desk/lib/heathcliff-web.hoon']];
  const program = assemble(bindings,
    '[(page:web ~zod) css:web (javascript:web ~zod) ace-config-js:web]', root);
  // A regular file avoids losing vere's large result on pipe shutdown.

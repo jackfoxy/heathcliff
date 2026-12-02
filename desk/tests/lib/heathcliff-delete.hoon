@@ -6,7 +6,7 @@
 ++  policy
   ^-  policy:ufiles
   =/  store=store:urui
-    [%clay 'File' 'new file' '' ~[[~ ~ ~ &]] ~ ~[%save %copy] | ~ ~ ~]
+    [%clay 'File' 'new file' '' ~[[~ ~ ~ &]] ~ ~[%save %copy] | ~ ~ ~ |]
   =/  config=files:urui  ['/heathcliff/files' ~[store] ~]
   =/  made=policy:ufiles  (make-policy:ufiles config ~ |)
   %=  made

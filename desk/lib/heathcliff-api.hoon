@@ -5,7 +5,6 @@
 ::
 /+  hc=heathcliff-clay, hp=heathcliff-perm, ht=heathcliff-transfer
 /+  ufiles=urui-files
-/+  hm=heathcliff-markdown
 |%
 ::  +|  Requests
 ::
@@ -54,17 +53,6 @@
     [%& ~ jon]
   =/  op=(unit @t)  (text-field:ufiles fields 'op')
   ?+  op  [%| (fail:ufiles %bad-request 400 'unknown op')]
-      [~ %markdown]
-    =/  text=(unit @t)  (text-field:ufiles fields 'text')
-    ?~  text  [%| bad]
-    ?:  (gth (met 3 u.text) limit:hm)
-      :-  %|
-      (fail:ufiles %payload-too-large 413 'Markdown preview limit is 64 KiB')
-    =/  rendered=(unit @t)  (render:hm u.text)
-    ?~  rendered
-      [%| (fail:ufiles %unprocessable 422 'Markdown could not be rendered')]
-    (answer (ok-json:ufiles ~[['html' s+u.rendered]]))
-  ::
       [~ %roots]
     %-  answer
     %-  ok-json:ufiles

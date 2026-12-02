@@ -142,6 +142,9 @@ async function compileAssetsOnce() {
     ['ucss', 'desk/lib/urui-css.hoon'],
     ['uace', 'desk/lib/urui-ace.hoon'],
     ['ucfg', 'desk/lib/urui-config.hoon'],
+    ['m', 'desk/sur/markdown.hoon'],
+    ['md', 'desk/lib/markdown.hoon'],
+    ['umd', 'desk/lib/urui-markdown.hoon'],
     ['web', 'desk/lib/heathcliff-web.hoon']
   ], '[(page:web ~zod) css:web (javascript:web ~zod) ace-config-js:web]');
   return parseCords(await evaluate(source), 4);

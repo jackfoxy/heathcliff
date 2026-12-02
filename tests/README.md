@@ -51,7 +51,7 @@ node tests/mov-mark.cjs
 node tests/archive-marks.cjs
 node tests/heic-sh-marks.cjs
 node tests/m4a-mark.cjs
-node ../urui/bin/hoon-test.js . desk/tests/lib/heathcliff-markdown.hoon
+node ../urui/bin/hoon-test.js . desk/tests/lib/urui-markdown.hoon
 node ../urui/bin/hoon-test.js . desk/tests/lib/heathcliff-api.hoon
 node ../urui/bin/hoon-test.js . desk/tests/lib/heathcliff-clay.hoon
 node ../urui/bin/hoon-test.js . desk/tests/lib/heathcliff-delete.hoon
